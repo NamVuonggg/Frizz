@@ -1,0 +1,327 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/fredoka";
+@import "bootstrap-icons/font/bootstrap-icons.css";
+@import "vue-sonner/style.css";
+
+/* Copied from Bluey / Clank (which share Pomorio and Octopush's tokens, springs and shadcn-vue variants), so the apps look like
+   one family. Frizz's own: Pomorio's "green" accent (the colour of the owl's headband). */
+
+@custom-variant dark (&:is(.dark *));
+
+/* shadcn-vue "nova" style targets these variants; reka-ui exposes them via data-state / data-orientation */
+@custom-variant data-checked (&[data-state="checked"]);
+@custom-variant data-unchecked (&[data-state="unchecked"]);
+@custom-variant data-open (&:where([data-state="open"], [data-state="delayed-open"], [data-state="instant-open"]));
+@custom-variant data-closed (&[data-state="closed"]);
+@custom-variant data-active (&:where([data-state="active"], [data-active]:not([data-active="false"])));
+@custom-variant data-horizontal (&[data-orientation="horizontal"]);
+@custom-variant data-vertical (&[data-orientation="vertical"]);
+
+@theme inline {
+  --ease-spring: var(--spring-gentle);
+  --ease-spring-bouncy: var(--spring-bouncy);
+  --ease-spring-snappy: var(--spring-snappy);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  /* The wordmark's face, as Pomorio, Octopush and Clank write theirs */
+  --font-brand: "Fredoka Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) - 0.25rem);
+  --radius-md: calc(var(--radius) - 0.125rem);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 0.25rem);
+}
+
+/* lib/spring.ts SPRINGS — generated values; spring-tokens.test.cjs fails when they drift */
+:root {
+  --spring-gentle: linear(0, 0.0184, 0.0663, 0.1345, 0.2153, 0.3026, 0.3916, 0.4789, 0.5618, 0.6385, 0.708, 0.7696, 0.8234, 0.8694, 0.9081, 0.9399, 0.9656, 0.9858, 1.0013, 1.0128, 1.0208, 1.026, 1.0289, 1.0301, 1.0299, 1.0288, 1.0269, 1.0245, 1.022, 1.0193, 1.0166, 1.0141, 1.0117, 1.0095, 1.0076, 1.0058, 1.0044, 1.0031, 1.0021, 1.0013, 1);
+  --spring-duration: 500ms;
+  --spring-bouncy: linear(0, 0.0461, 0.1626, 0.3194, 0.4917, 0.6599, 0.8106, 0.9355, 1.0309, 1.0968, 1.1357, 1.1518, 1.1501, 1.1358, 1.1137, 1.0878, 1.0615, 1.0373, 1.0166, 1.0003, 0.9885, 0.9811, 0.9773, 0.9767, 0.9782, 0.9812, 0.985, 0.9891, 0.9929, 0.9963, 0.9991, 1.0012, 1.0025, 1.0033, 1.0036, 1.0035, 1.0031, 1.0025, 1.0019, 1.0013, 1);
+  --spring-bouncy-duration: 660ms;
+  --spring-snappy: linear(0, 0.0244, 0.0837, 0.1617, 0.2477, 0.3349, 0.4187, 0.4968, 0.5677, 0.631, 0.6868, 0.7353, 0.7773, 0.8132, 0.8439, 0.8698, 0.8917, 0.9102, 0.9256, 0.9385, 0.9492, 0.9581, 0.9655, 0.9716, 0.9767, 0.9809, 0.9843, 0.9872, 0.9895, 0.9914, 0.993, 0.9943, 0.9953, 0.9962, 0.9969, 0.9975, 0.9979, 0.9983, 0.9986, 0.9989, 1);
+  --spring-snappy-duration: 420ms;
+}
+
+:root {
+  /* Tokens from DESIGN.md (Linear), as in Pomorio: hairline borders, flat surfaces */
+  color-scheme: light;
+  --radius: 0.5rem;
+  --background: #fbfbfc;
+  --foreground: #0f1011;
+  --card: #ffffff;
+  --card-foreground: #0f1011;
+  --popover: #ffffff;
+  --popover-foreground: #0f1011;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f2f5;
+  --secondary-foreground: #1b1c1f;
+  --muted: #f1f2f5;
+  --muted-foreground: #62666d;
+  --accent: #eceef4;
+  --accent-foreground: #1b1c1f;
+  --destructive: #d93f3f;
+  --border: #e4e5e9;
+  --input: #dcdde2;
+  --success: #1f8f3a;
+  --warning: #b86e00;
+  /* Pomorio's `data-accent="green"` (white text on it >= 4.5:1); dark mode lightens only the focus ring, as there */
+  --primary: #16833f;
+  --ring: #16833f;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #08090a;
+  --foreground: #f7f8f8;
+  --card: #0f1011;
+  --card-foreground: #f7f8f8;
+  --popover: #141516;
+  --popover-foreground: #f7f8f8;
+  --secondary: #18191a;
+  --secondary-foreground: #f7f8f8;
+  --muted: #18191a;
+  --muted-foreground: #8a8f98;
+  --accent: #1c1d20;
+  --accent-foreground: #f7f8f8;
+  --destructive: #eb5757;
+  --border: #23252a;
+  --input: #34343a;
+  --success: #3fbf5f;
+  --warning: #e2a03f;
+  --ring: #4ade80;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  /* The page itself never scrolls: the header stays at the top and only the content under it scrolls (App.vue's
+     [data-scroll], which always draws its scrollbar, so a view too short to scroll doesn't shift when you switch) */
+  html {
+    overflow: hidden;
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+  }
+  /* Inter has no Japanese / Chinese: those glyphs fall to the system font for that language (as in Pomorio) */
+  html:lang(ja) {
+    font-family: "Inter Variable", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo UI", "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
+  }
+  html:lang(zh-CN) {
+    font-family: "Inter Variable", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  [role="tab"]:not([data-disabled]) {
+    cursor: pointer;
+  }
+  .bi {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  .bi::before {
+    display: block;
+    vertical-align: baseline;
+    line-height: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Toasts: Pomorio's look (one solid surface, the type in the icon, the action on its own row) */
+[data-sonner-toast] {
+  pointer-events: auto;
+}
+
+/* Toast layout: the type icon sits on the title's first line (not the middle of a tall toast), and an action
+   ("View outputs", "Undo"…) gets its own row under the text, lined up with it — never squeezed beside it. */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  row-gap: 0.625rem;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] {
+  margin-top: 0.1875rem; /* centred on the first line of the title */
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-content] {
+  flex: 1 1 0;
+  min-width: 0;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"]:has([data-button]) [data-content] {
+  flex-basis: calc(100% - 1.5rem); /* the icon's column; the action can't fit beside it and wraps */
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button],
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-cancel] {
+  margin-left: 1.375rem; /* under the text: past the icon and the gap */
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"]:not(:has([data-icon])) [data-button] {
+  margin-left: 0;
+}
+/* Surface: soft layered shadow instead of sonner's flat one; the type's colour lives in the icon. */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  box-shadow: 0 0.625rem 1.75rem -0.5rem rgb(0 0 0 / 0.2), 0 0.0625rem 0.1875rem rgb(0 0 0 / 0.06);
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-title] {
+  font-weight: 500;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-description] {
+  color: var(--muted-foreground);
+}
+[data-sonner-toaster] [data-sonner-toast][data-type="success"] [data-icon] { color: var(--success); }
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] [data-icon] { color: var(--destructive); }
+[data-sonner-toaster] [data-sonner-toast][data-type="warning"] [data-icon] { color: var(--warning); }
+[data-sonner-toaster] [data-sonner-toast][data-type="info"] [data-icon] { color: var(--primary); }
+[data-sonner-toaster] [data-sonner-toast][data-type="loading"] [data-icon] { color: var(--primary); }
+
+/* Action ("Undo", "View outputs"…): the accent colour, so it reads as the one thing to click. */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button][data-button] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border: 0;
+  font-weight: 500;
+  transition: opacity 150ms ease-out;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button][data-button]:hover {
+  opacity: 0.88;
+}
+
+/* Close button: a neutral chip on the page's own tokens (vue-sonner paints it with the toast's colours through
+   4-attribute selectors; this one is more specific). */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button][data-close-button] {
+  background: var(--popover);
+  color: var(--muted-foreground);
+  border-color: var(--border);
+  box-shadow: 0 0.0625rem 0.125rem rgb(0 0 0 / 0.1);
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"]:hover [data-close-button][data-close-button]:hover {
+  background: var(--muted);
+  color: var(--foreground);
+  border-color: var(--border);
+}
+
+/* The ✕ sits in the middle of its round chip: Bootstrap's glyph is lowered by `vertical-align: -.125em`, which is right in text and wrong here */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button] .bi {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  line-height: 1;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button] .bi::before {
+  display: block;
+  vertical-align: 0;
+}
+
+
+/* Motion: short, opacity and transform only. Under reduced motion the rule in the base layer above cuts every duration to
+   nothing, so none of this needs its own switch. */
+@keyframes frizz-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.375rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes frizz-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* The panel opening: the header fades in, the page under it rises a little */
+.panel-fade {
+  animation: frizz-fade 0.18s ease-out both;
+}
+.panel-in {
+  animation: frizz-rise 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* One view replacing another (the panel and the settings): the old one fades, the new one rises */
+.view-enter-active {
+  transition: opacity 0.18s ease-out, transform 0.18s ease-out;
+}
+.view-leave-active {
+  transition: opacity 0.1s ease-in;
+}
+.view-enter-from {
+  opacity: 0;
+  transform: translateY(0.375rem);
+}
+.view-leave-to {
+  opacity: 0;
+}
+
+/* Something appearing or going: a failure, the mail card, the suggested chats */
+.rise-enter-active {
+  transition: opacity 0.2s ease-out, transform 0.2s ease-out;
+}
+.rise-leave-active {
+  transition: opacity 0.14s ease-in, transform 0.14s ease-in;
+}
+.rise-enter-from {
+  opacity: 0;
+  transform: translateY(-0.375rem);
+}
+.rise-leave-to {
+  opacity: 0;
+  transform: translateY(-0.25rem);
+}
+
+/* Rows of a list: a row that goes fades, the others slide into its place */
+.rows-move {
+  transition: transform 0.2s ease;
+}
+.rows-enter-active {
+  transition: opacity 0.2s ease-out;
+}
+.rows-leave-active {
+  position: absolute;
+  inset-inline: 0;
+  transition: opacity 0.14s ease-in;
+}
+.rows-enter-from,
+.rows-leave-to {
+  opacity: 0;
+}

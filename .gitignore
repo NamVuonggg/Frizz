@@ -1,0 +1,15 @@
+node_modules
+dist
+*.zip
+.DS_Store
+# local secrets and build leftovers: never committed
+.env
+.env.*
+*.pem
+*.crx
+*.key
+*.log
+test-results/
+playwright-report/
+.vscode/
+.idea/
