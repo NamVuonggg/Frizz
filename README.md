@@ -119,6 +119,8 @@ it as it is, the editor was not recognised, the provider refused the key or has 
 - The box is built with `textContent` inside a shadow root: a model's words are never parsed as HTML, and the site's CSS
   cannot reach it.
 
+Full policy: [PRIVACY.md](PRIVACY.md).
+
 ## Develop
 
 ```bash
@@ -175,3 +177,7 @@ key or a real provider.
 
 Vue 3 + TypeScript + Vite (MV3: the side panel page + a service worker, and the content script built on its own),
 shadcn-vue on Reka UI, Tailwind CSS v4, Bootstrap Icons, vue-i18n, Fredoka — the same UI family as Clank, Bluey and Pomorio.
+
+## License
+
+[MIT](LICENSE)
