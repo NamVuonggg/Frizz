@@ -2,13 +2,13 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BIcon from '@/components/BIcon.vue'
-import ProviderRow from '@/components/ProviderRow.vue'
+import ActivityLog from '@/components/ActivityLog.vue'
+import AiSettings from '@/components/AiSettings.vue'
 import SettingsGroup from '@/components/SettingsGroup.vue'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { THEMES, display, setDisplay, type Theme } from '@/lib/display'
-import { PROVIDERS, type ProviderId } from '@/lib/providers'
 import { DEFAULT_SETTINGS, LANGUAGES, STORAGE_KEY, isSiteOn, loadSettings, normalize, saveSettings, uiLanguage, type Language, type Settings } from '@/lib/settings'
 import { SITES, type Site } from '@/lib/sites'
 
@@ -47,8 +47,6 @@ onMounted(async () => {
 })
 onUnmounted(() => chrome.storage.onChanged.removeListener(onStorage))
 
-const setKey = (id: ProviderId, key: string | undefined) => change((s) => { if (key) s.keys[id] = key; else delete s.keys[id] })
-const setModel = (id: ProviderId, model: string) => change((s) => { s.models[id] = model })
 const setSite = (site: Site, on: boolean) => change((s) => { s.sites[site.id] = on })
 function setLanguage(value: unknown) {
   if (!LANGUAGES.includes(value as Language)) return
@@ -88,18 +86,7 @@ function setLanguage(value: unknown) {
         </div>
       </SettingsGroup>
 
-      <SettingsGroup :title="t('settings.provider')" :hint="t('settings.providerHint')" data-section="provider">
-        <ul class="divide-y overflow-hidden rounded-lg border bg-card">
-          <li v-for="p in PROVIDERS" :key="p.id">
-            <ProviderRow
-              :provider="p" :lang="uiLanguage(settings, 'en')"
-              :api-key="settings.keys[p.id] ?? ''" :model="settings.models[p.id]" :active="settings.provider === p.id"
-              @use="change((s) => { s.provider = p.id })"
-              @save-key="(key) => setKey(p.id, key)" @remove-key="setKey(p.id, undefined)" @set-model="(m) => setModel(p.id, m)"
-            />
-          </li>
-        </ul>
-      </SettingsGroup>
+      <AiSettings :settings="settings" @change="change" />
 
       <SettingsGroup :title="t('settings.sites')" :hint="t('settings.sitesHint')" data-section="sites">
         <ul class="divide-y overflow-hidden rounded-lg border bg-card">
@@ -112,6 +99,8 @@ function setLanguage(value: unknown) {
           </li>
         </ul>
       </SettingsGroup>
+
+      <ActivityLog />
 
       <SettingsGroup :title="t('settings.how')">
         <ul class="list-disc space-y-1 pl-5 text-xs text-muted-foreground">

@@ -17,16 +17,32 @@
       "32": "icons/32.png"
     }
   },
-  "options_ui": {
-    "page": "options.html",
-    "open_in_tab": true
-  },
   "background": {
     "service_worker": "background.js",
     "type": "module"
   },
   "permissions": [
-    "storage"
+    "sidePanel",
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*",
+    "https://claude.ai/*",
+    "https://gemini.google.com/*",
+    "https://www.perplexity.ai/*",
+    "https://perplexity.ai/*",
+    "https://copilot.microsoft.com/*",
+    "https://grok.com/*",
+    "https://chat.deepseek.com/*",
+    "https://chat.mistral.ai/*",
+    "https://poe.com/*",
+    "https://www.meta.ai/*",
+    "https://meta.ai/*",
+    "https://chat.qwen.ai/*",
+    "https://www.kimi.com/*",
+    "https://kimi.com/*"
   ],
   "content_scripts": [
     {
@@ -60,7 +76,12 @@
     "https://api.openai.com/*",
     "https://generativelanguage.googleapis.com/*",
     "https://api.x.ai/*",
-    "https://api.deepseek.com/*"
+    "https://api.deepseek.com/*",
+    "https://api.z.ai/*",
+    "https://dashscope-intl.aliyuncs.com/*",
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
   ],
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'"
@@ -69,8 +90,6 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "mascot/curious.webp",
-        "mascot/happy.webp",
         "mascot/still.webp"
       ],
       "matches": [
@@ -92,5 +111,8 @@
         "https://kimi.com/*"
       ]
     }
-  ]
+  ],
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  }
 }

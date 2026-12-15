@@ -14,7 +14,7 @@ what was skipped or not verified (the live sites' real editors, a real provider,
 |---|---|---|
 | Types | `npx vue-tsc -b` | the whole app, content script and tests' fixtures |
 | Node | `node --test tests/*.test.cjs` (~1 s) | `sites` (host → site, editor detection), `rewrite` (trigger rules, prompt, `readReply` guards), `ai` (both provider shapes, error codes, limits), `messages` (sender and key rules), `engine`, `insert` (linkedom), `settings`, `i18n` (4 locales parity, every key used exists), `mascot` (clip lengths vs the files), `manifest` (matches = `SITES`, optional hosts = `PROVIDERS`, web-accessible mascot) |
-| Browser | `npm run build`, then the same `node --test` with the Playwright variables | `editors.browser.test.cjs`: fake AI sites at the real hostnames with real editors, mocked provider; `options.browser.test.cjs`: the settings page |
+| Browser | `npm run build`, then the same `node --test` with the Playwright variables | `editors.browser.test.cjs`: fake AI sites at the real hostnames with real editors, mocked provider; `options.browser.test.cjs`: the side panel page (loaded as a tab at 400 px / 320 px wide) |
 
 `tests/load.cjs` transpiles `src/lib/*.ts` for Node, so `src/lib` imports stay relative (no `@/`).
 
@@ -56,9 +56,12 @@ A skipped test is not a passed test: check the summary says `skipped 0`.
   paste lands at the old caret. A test with a real Lexical editor is what found it; keep one.
 - A **Vue reactive proxy** cannot go through `chrome.storage` / `structuredClone` (DataCloneError, nothing saved): copy
   with `normalize()` first.
+- **Provider mocks answer the model-list GET too**, without counting it as a rewrite call (the settings tab that opens on install lists models), and CORS must allow `authorization, content-type, x-api-key, anthropic-version, anthropic-dangerous-direct-browser-access` (`*` does not cover `Authorization`).
+- The activity log lives in `chrome.storage.session`: read it with `worker.evaluate` (key `frizz.diag`); it holds no prompt text or key.
 - The **12 calls/minute cap** is real: the browser tests make more calls than a person would, so they call
   `globalThis.frizzResetLimits()` in the service worker (`worker.evaluate`) before each case.
-- `chrome.runtime.openOptionsPage()` **reuses** an open options tab: poll `context.pages()` instead of waiting for a new page.
+- The toolbar button / `chrome.sidePanel.open` cannot be driven headlessly: stub `chrome.sidePanel.open` in the worker (`worker.evaluate`) and assert the call; with it rejecting, the page opens as a tab (the fallback).
+- To make the fake composer do what real sites do (clear / replace it from code, no `input` event, new address) use `window.fx.send() / newChat() / remount()` of `tests/fixtures/editors/app.ts` (ProseMirror kind).
 - The settings page saves **before** it shows anything, but a toast can appear first: poll storage with `until()`
   instead of reading it once.
 - `navigator.clipboard.writeText` can hang in headless Chromium: `copyText()` times out after 1 s and falls back to

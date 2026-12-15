@@ -1,11 +1,8 @@
 import { tr } from './tr'
 import type { UiLanguage } from './settings'
 
-/** A mascot picture of the extension (listed in the manifest's web_accessible_resources); '' where there is no extension (tests) */
-function mascotUrl(clip: 'curious' | 'happy' | 'still'): string {
-  const still = clip === 'still' || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
-  return typeof chrome !== 'undefined' && chrome.runtime?.getURL ? chrome.runtime.getURL(`mascot/${still ? 'still' : clip}.webp`) : ''
-}
+/** The still mascot picture (listed in the manifest's web_accessible_resources; one frame, never animated in the box); '' where there is no extension (tests) */
+const mascotUrl = (): string => (typeof chrome !== 'undefined' && chrome.runtime?.getURL ? chrome.runtime.getURL('mascot/still.webp') : '')
 
 /**
  * The suggestion box: one small card near the prompt box, in a shadow root (the site's CSS cannot reach it, ours cannot
@@ -25,7 +22,7 @@ export interface BoxHandlers {
 
 const CSS = `
 :host { all: initial; }
-.box { position: fixed; z-index: 2147483647; box-sizing: border-box; width: 380px; max-width: calc(100vw - 16px); padding: 12px 14px;
+.box { container-type: inline-size; position: fixed; z-index: 2147483647; box-sizing: border-box; width: 380px; max-width: calc(100vw - 16px); padding: 12px 14px;
   border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--fg); box-shadow: 0 6px 24px rgba(0,0,0,.18);
   font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; animation: in .12s ease-out; }
 @keyframes in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -33,7 +30,9 @@ const CSS = `
 .light { --bg: #fff; --fg: #1c1d21; --muted: #62666d; --border: #dcdde2; --soft: #f3f4f7; --accent: #16833f; --on: #fff; }
 .dark { --bg: #1d1e22; --fg: #f1f2f4; --muted: #a3a8b1; --border: #3a3c43; --soft: #2a2b31; --accent: #4ade80; --on: #052e16; }
 .head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-.mark { width: 28px; height: 28px; flex: none; margin: -4px 0; object-fit: contain; }
+.mark { width: 18px; height: 18px; flex: none; object-fit: contain; }
+/* a narrow box gives its room to the text and the buttons: the mascot goes first */
+@container (max-width: 240px) { .mark { display: none; } }
 .label { font-weight: 600; font-size: 12px; color: var(--muted); flex: 1; }
 .x { all: unset; cursor: pointer; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; color: var(--muted); font-size: 16px; line-height: 1; }
 .x:hover, .x:focus-visible { background: var(--soft); color: var(--fg); }
@@ -57,9 +56,9 @@ function h(tag: string, props: Props = {}, ...children: (Node | string)[]): HTML
   return el
 }
 
-/** Frizz's face in the box's corner (decorative) */
-function mark(clip: 'curious' | 'happy' | 'still'): HTMLElement {
-  return h('img', { class: 'mark', src: mascotUrl(clip), alt: '', draggable: 'false' })
+/** Frizz's face at the start of the box's first row (decorative, 18 px, still) */
+function mark(): HTMLElement {
+  return h('img', { class: 'mark', src: mascotUrl(), alt: '', draggable: 'false' })
 }
 
 /** Is the page behind this element dark? (the nearest opaque background decides, so the box matches the site's own theme) */
@@ -126,7 +125,7 @@ export class SuggestionBox {
   private head(label: string): HTMLElement {
     const close = h('button', { class: 'x', type: 'button', 'aria-label': this.tr('box.close') }, '×')
     close.addEventListener('click', () => this.handlers.onDismiss())
-    return h('div', { class: 'head' }, mark('curious'), h('span', { class: 'label' }, label), close)
+    return h('div', { class: 'head' }, mark(), h('span', { class: 'label' }, label), close)
   }
 
   private button(label: string, run: () => void, primary = false): HTMLElement {
@@ -149,7 +148,7 @@ export class SuggestionBox {
     const card = this.mount(anchor)
     const undo = this.button(this.tr('box.undo'), this.handlers.onUndo)
     undo.setAttribute('data-frizz-undo', '')
-    card.append(h('div', { class: 'line' }, mark('happy'), h('span', { class: 'msg' }, this.tr('box.inserted')), undo))
+    card.append(h('div', { class: 'line' }, mark(), h('span', { class: 'msg' }, this.tr('box.inserted')), undo))
     this.place()
     this.timer = setTimeout(() => this.hide(), 15_000)
   }
@@ -157,7 +156,7 @@ export class SuggestionBox {
   /** A line of text, and maybe one button. Goes away by itself. */
   showNotice(anchor: HTMLElement, message: string, action?: { label: string; run: () => void }, ms = 8000): void {
     const card = this.mount(anchor)
-    const line = h('div', { class: 'line' }, mark('still'), h('span', { class: 'msg', 'data-frizz-notice': '' }, message))
+    const line = h('div', { class: 'line' }, mark(), h('span', { class: 'msg', 'data-frizz-notice': '' }, message))
     if (action) line.append(this.button(action.label, action.run, true))
     const close = h('button', { class: 'x', type: 'button', 'aria-label': this.tr('box.close') }, '×')
     close.addEventListener('click', () => this.hide())

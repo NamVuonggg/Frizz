@@ -86,13 +86,17 @@ export function looksLikePromptBox(box: Box): boolean {
 }
 
 /**
- * Is this element a prompt box Frizz should watch on this site? Known selectors win (still never a search box and never
- * Frizz's own); any other editable qualifies only when it is big enough to be the composer.
+ * Why this element is NOT a prompt box Frizz watches on this site (null = it is one). Known selectors win (still never a
+ * search box and never Frizz's own); any other editable qualifies only when it is big enough to be the composer. The
+ * reason goes to the activity log, so a site whose composer changed shows up as "too-small" or "not-editable", not silence.
  */
-export function isPromptEditor(site: Site, el: Element, box: Box): boolean {
-  if (!isEditable(el)) return false
-  if (el.closest('[data-frizz]')) return false
-  if (el.matches('[type="password"]') || isSearchLike(el)) return false
-  if (site.editors.some((selector) => el.matches(selector))) return true
-  return looksLikePromptBox(box)
+export function rejectReason(site: Site, el: Element, box: Box): string | null {
+  if (!isEditable(el)) return 'not-editable'
+  if (el.closest('[data-frizz]')) return 'frizz'
+  if (el.matches('[type="password"]')) return 'password'
+  if (isSearchLike(el)) return 'search'
+  if (site.editors.some((selector) => el.matches(selector))) return null
+  return looksLikePromptBox(box) ? null : `too-small ${Math.round(box.width)}x${Math.round(box.height)}`
 }
+
+export const isPromptEditor = (site: Site, el: Element, box: Box): boolean => rejectReason(site, el, box) === null

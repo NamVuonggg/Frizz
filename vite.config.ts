@@ -7,7 +7,7 @@ import { bootstrapIconsSubset } from './vite-bootstrap-icons.ts'
 const page = (name: string) => fileURLToPath(new URL(name, import.meta.url))
 
 /**
- * An MV3 extension is a folder of static files (`dist/`, loaded unpacked): the settings page (a Vue app) and the service
+ * An MV3 extension is a folder of static files (`dist/`, loaded unpacked): the side panel (a Vue app: Frizz's settings) and the service
  * worker, kept at a fixed name because the manifest points at it. The content script is built on its own
  * (`vite.content.config.ts`): content scripts cannot be ES modules, so it must be one self-contained file.
  */
@@ -27,7 +27,7 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     rollupOptions: {
-      input: { options: page('./options.html'), background: page('./src/background.ts') },
+      input: { sidepanel: page('./sidepanel.html'), background: page('./src/background.ts') },
       output: {
         entryFileNames: (chunk) => (chunk.name === 'background' ? 'background.js' : 'assets/[name]-[hash].js'),
       },

@@ -1,4 +1,4 @@
-import { PROVIDERS, defaultModel, isProviderId, provider, type ProviderId } from './providers'
+import { PROVIDERS, defaultModel, isEffort, isProviderId, normalizeBaseUrl, provider, type Effort, type ProviderId } from './providers'
 import { SITES, type Site, type SiteId } from './sites'
 
 /**
@@ -19,6 +19,10 @@ export interface Settings {
   provider: ProviderId
   keys: Partial<Record<ProviderId, string>>
   models: Partial<Record<ProviderId, string>>
+  /** The reasoning effort of each model that takes one, keyed "provider:model" (a model that is not here uses its own default) */
+  efforts: Record<string, Effort>
+  /** "Other (OpenAI-compatible)": the endpoint's base address, e.g. https://openrouter.ai/api/v1 ('' = none) */
+  endpoint: string
   /** A site that is missing is ON */
   sites: Partial<Record<SiteId, boolean>>
   /** The language of the box and of the "what changed" note; the rewrite itself keeps the prompt's own language */
@@ -27,7 +31,9 @@ export interface Settings {
 
 export const STORAGE_KEY = 'settings'
 
-export const DEFAULT_SETTINGS: Settings = { provider: 'anthropic', keys: {}, models: {}, sites: {}, language: 'auto' }
+export const DEFAULT_SETTINGS: Settings = { provider: 'anthropic', keys: {}, models: {}, efforts: {}, endpoint: '', sites: {}, language: 'auto' }
+
+export const effortKey = (providerId: ProviderId, model: string): string => `${providerId}:${model}`
 
 const record = (value: unknown): Record<string, unknown> => (value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {})
 
@@ -41,6 +47,10 @@ export function normalize(raw: unknown): Settings {
     const model = record(r.models)[p.id]
     if (typeof model === 'string' && model.trim()) models[p.id] = model.trim()
   }
+  const efforts: Settings['efforts'] = {}
+  for (const [name, value] of Object.entries(record(r.efforts)).slice(0, 200)) {
+    if (isProviderId(name.split(':')[0]) && name.length < 200 && isEffort(value)) efforts[name] = value
+  }
   const sites: Settings['sites'] = {}
   for (const s of SITES) {
     const on = record(r.sites)[s.id]
@@ -50,6 +60,8 @@ export function normalize(raw: unknown): Settings {
     provider: isProviderId(r.provider) ? r.provider : DEFAULT_SETTINGS.provider,
     keys,
     models,
+    efforts,
+    endpoint: (typeof r.endpoint === 'string' && normalizeBaseUrl(r.endpoint)) || '',
     sites,
     language: LANGUAGES.includes(r.language as Language) ? r.language as Language : 'auto',
   }
@@ -57,12 +69,20 @@ export function normalize(raw: unknown): Settings {
 
 export const isSiteOn = (settings: Settings, site: Site): boolean => settings.sites[site.id] !== false
 
-/** The provider + key + model a rewrite goes with, or null while no key is set for the chosen provider. */
-export interface Connection { provider: ProviderId; key: string; model: string }
+/** The provider + key + model (+ effort) a rewrite goes with, or null while the chosen provider is not set up: a key (a typed
+ *  endpoint may need none, but needs its address and a model id). `base` is the typed endpoint ('' for the platforms with their own). */
+export interface Connection { provider: ProviderId; key: string; model: string; base: string; effort?: Effort }
 export function connection(settings: Settings): Connection | null {
-  const key = settings.keys[settings.provider]
-  if (!key) return null
-  return { provider: settings.provider, key, model: settings.models[settings.provider] ?? defaultModel(settings.provider) }
+  const id = settings.provider
+  const key = settings.keys[id] ?? ''
+  const model = settings.models[id] ?? defaultModel(id)
+  if (id === 'custom') {
+    if (!settings.endpoint || !model) return null
+  } else if (!key) {
+    return null
+  }
+  const effort = settings.efforts[effortKey(id, model)]
+  return { provider: id, key, model, base: id === 'custom' ? settings.endpoint : '', ...(effort ? { effort } : {}) }
 }
 
 /** The browser's language as one of ours (English when it is none of them) */

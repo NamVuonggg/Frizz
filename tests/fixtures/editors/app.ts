@@ -20,19 +20,29 @@ const send = document.getElementById('send') as HTMLButtonElement
 let text = '' // the framework's own copy of the prompt
 const set = (value: string) => { text = value; send.disabled = !value.trim() }
 
-;(window as any).fx = { kind, text: () => text, sendEnabled: () => !send.disabled, submitted: [] as string[] }
+const fx: Record<string, any> = { kind, text: () => text, sendEnabled: () => !send.disabled, submitted: [] as string[] }
+;(window as any).fx = fx
 send.addEventListener('click', () => { (window as any).fx.submitted.push(text) })
 
 if (kind === 'prosemirror') {
-  const view = new EditorView(mount, {
-    state: EditorState.create({ schema }),
-    attributes: { id: 'prompt-textarea' },
-    dispatchTransaction(tr) {
-      const state = view.state.apply(tr)
-      view.updateState(state)
-      set(state.doc.textBetween(0, state.doc.content.size, '\n'))
-    },
-  })
+  const create = (): EditorView => {
+    const view: EditorView = new EditorView(mount, {
+      state: EditorState.create({ schema }),
+      attributes: { id: 'prompt-textarea' },
+      dispatchTransaction(tr) {
+        const state = view.state.apply(tr)
+        view.updateState(state)
+        set(state.doc.textBetween(0, state.doc.content.size, '\n'))
+      },
+    })
+    return view
+  }
+  let view = create()
+  // What the real sites do that a person's typing does not: they empty / replace the composer from code, with NO input event
+  const empty = () => view.dispatch(view.state.tr.delete(0, view.state.doc.content.size))
+  fx.send = () => { fx.submitted.push(text); empty() } // Enter pressed: the message goes, the composer is cleared
+  fx.newChat = () => { history.pushState({}, '', `/c/${Math.random().toString(36).slice(2)}`); empty() } // a new conversation: another address, a clean composer
+  fx.remount = () => { view.destroy(); mount.replaceChildren(); set(''); view = create() } // the site throws the composer away and builds a new one
 } else if (kind === 'quill') {
   const wrap = document.createElement('rich-textarea')
   const target = document.createElement('div')

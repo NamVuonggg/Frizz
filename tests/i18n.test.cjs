@@ -56,12 +56,16 @@ test('every key the source writes out exists (t(\'a.b\'), tr(lang, \'a.b\'), `er
   walk(path.resolve(__dirname, '../src'))
   assert.deepEqual(missing, [])
   for (const code of ['key', 'model', 'network', 'rate', 'timeout', 'refused', 'failed']) assert.ok(`err.${code}` in FLAT.vi, code)
-  for (const hint of ['fast', 'balanced', 'strong', 'cheap']) assert.ok(`settings.hints.${hint}` in FLAT.vi, hint)
+  for (const hint of ['fast', 'accurate', 'strong']) assert.ok(`settings.hints.${hint}` in FLAT.vi, hint)
   for (const l of ['auto', 'vi', 'en', 'ja', 'zh']) assert.ok(`settings.languages.${l}` in FLAT.vi, l)
+  for (const e of ['low', 'medium', 'high', 'xhigh', 'max']) assert.ok(`settings.efforts.${e}` in FLAT.vi, e)
+  for (const c of ['key', 'billing', 'network', 'model', 'rate', 'timeout', 'refused', 'failed', 'unconfigured']) assert.ok(`settings.errors.${c}` in FLAT.vi, c)
+  for (const step of load('src/lib/diag.ts').DIAG_STEPS) assert.ok(`settings.steps.${step}` in FLAT.vi, step)
+  for (const o of load('src/lib/providers.ts').PROVIDERS) if (o.id !== 'custom') assert.ok(o.label && o.name, o.id)
 })
 
 test('tr() fills placeholders, falls back to English, then to the key, and leaves an unknown placeholder visible', () => {
-  assert.equal(tr('en', 'settings.testOk', { from: 'a', to: 'b' }), 'Works. “a” became “b”')
+  assert.equal(tr('en', 'settings.testRewrote', { model: 'm', ms: '5', from: 'a', to: 'b' }), 'It works (m, 5 ms). “a” became “b”')
   assert.match(tr('ja', 'settings.permissionDenied', { host: 'api.x.ai' }), /api\.x\.ai/)
   assert.match(tr('en', 'settings.permissionDenied'), /\{host\}/)
   assert.equal(tr('zh', 'no.such.key'), 'no.such.key')

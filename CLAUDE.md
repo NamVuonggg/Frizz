@@ -28,7 +28,15 @@ Node tests (so `src/lib` imports are relative, no `@/`).
 
 ## Rules
 
+- Settings live in Chrome's side panel (`sidepanel.html`, `side_panel` + `sidePanel` in the manifest, `setPanelBehavior({openPanelOnActionClick:true})` in the worker), like Clank / Bluey; there is no options page. The worker injects `content.js` into AI tabs already open at install (`host_permissions` = the content-script hosts, kept equal by `tests/manifest.test.cjs`).
+- Closing a suggestion silences that text only (`dismissed`), never the box; `forget()` in `content.ts` resets on send / new chat / replaced composer. Keep the close → type again tests passing.
+- The rewrite prompt (`systemPrompt`) is the product: it must make a shallow prompt complete, work on Haiku, and stay under ~6500 chars (a test checks), byte-identical on every call (it is the cached prefix); the default model is the provider's fast, cheap one at low effort.
 - The key lives only in the service worker's reach; content scripts talk to it through `src/lib/messages.ts`.
+- AI settings copy Pomorio's Settings → AI (`AiSettings.vue`, `AiProviderIcon.vue`, `src/lib/providers.ts` mirrors its
+  `providers.py`): provider dropdown with logos, key proved by the live model list, model list from the key, effort per
+  `provider:model`. Change them the way Pomorio does, not by inventing a new look.
+- Nothing fails silently: every skip / keep / invalid / error is a step in the activity log (`src/lib/diag.ts`, session
+  storage, no prompt text or key) and **Test** runs a real call through the worker. Add a `DIAG_STEPS` entry (+ 4 locales) for a new outcome.
 - `tests/manifest.test.cjs` keeps the manifest's content-script matches equal to `SITES`, and the optional host permissions equal to `PROVIDERS`: change them together.
 - `tests/editors.browser.test.cjs` / `options.browser.test.cjs` need `PLAYWRIGHT_MODULE` + a full Chromium; look at `FRIZZ_SCREENSHOTS` pictures after any UI change.
 - `globalThis.frizzResetLimits` (background) exists only for the browser tests.

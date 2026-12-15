@@ -16,10 +16,14 @@ test('what is worth a model call: a real sentence, in any language', () => {
 test('what is not: empty, a few words, a slash command, a pasted wall of text', () => {
   assert.deepEqual(checkable('   \n '), { ok: false, reason: 'empty' })
   assert.deepEqual(checkable('hi there'), { ok: false, reason: 'short' })
-  assert.deepEqual(checkable('fix this bug'), { ok: false, reason: 'short' }, 'three words, under 15 characters')
+  assert.deepEqual(checkable('thank you'), { ok: false, reason: 'short' })
+  assert.deepEqual(checkable('ok do it now'.slice(0, 9)), { ok: false, reason: 'short' }, 'under 10 characters')
+  assert.equal(checkable('write python csv').ok, true, 'a three-word shallow prompt is exactly what Frizz is for')
   assert.deepEqual(checkable('/imagine a cat riding a bicycle in the rain'), { ok: false, reason: 'command' })
   assert.deepEqual(checkable('/clear'), { ok: false, reason: 'command' })
   assert.deepEqual(checkable('x '.repeat(LIMITS.maxChars)), { ok: false, reason: 'long' })
+  assert.deepEqual(checkable('word '.repeat(LIMITS.maxWords + 1)), { ok: false, reason: 'long' }, 'already detailed: not worth a call')
+  assert.equal(checkable('word '.repeat(LIMITS.maxWords)).ok, true)
   assert.equal(checkable('/etc/hosts is broken and I cannot reach my site').ok, true, 'a path is not a command')
 })
 
@@ -31,7 +35,7 @@ test('words: Latin words one each, every two CJK characters one', () => {
 })
 
 test('the pause before looking is a pause, not a keystroke timer', () => {
-  assert.ok(LIMITS.pauseMs >= 1500 && LIMITS.pauseMs <= 3000)
+  assert.equal(LIMITS.pauseMs, 1300, 'Nam: the suggestion shows 1.3 s after the person stops typing')
 })
 
 test('the prompt reaches the model as data between tags, and cannot close the block early', () => {
@@ -45,7 +49,7 @@ test('the prompt reaches the model as data between tags, and cannot close the bl
 
 test('the system prompt tells the model what to keep: language, intent, code and links', () => {
   const s = systemPrompt('en')
-  for (const rule of [/same language/i, /never translate/i, /same intent/i, /no new requirements/i, /URLs/, /code/i, /"keep"/, /ONE JSON object/]) assert.match(s, rule)
+  for (const rule of [/same language/i, /never translate/i, /same intent/i, /never invent/i, /URLs/, /code/i, /"keep"/, /ONE JSON object/]) assert.match(s, rule)
 })
 
 test('the note is asked for in the UI language; the prompt keeps its own', () => {
@@ -81,7 +85,7 @@ test('a "rewrite" that is the same text (spacing aside) is a keep', () => {
 })
 
 test('an ANSWER instead of a rewording is far longer than the question: dropped', () => {
-  const answer = 'The capital of France is Paris. '.repeat(30)
+  const answer = 'The capital of France is Paris. '.repeat(60)
   assert.deepEqual(readReply(JSON.stringify({ verdict: 'rewrite', rewrite: answer, changes: 'answered' }), 'capital of france pls'), { kind: 'invalid', reason: 'too-long' })
 })
 
@@ -104,4 +108,26 @@ test('the note is one short line', () => {
   assert.equal(out.kind, 'rewrite')
   assert.ok(out.note.length <= 240 && !out.note.includes('\n'))
   assert.equal(readReply('{"verdict":"rewrite","rewrite":"A clearer prompt for you."}', 'a prompt for u').note, '')
+})
+
+test('the system prompt makes a shallow prompt complete, deeper for a bigger task, and stays cheap (for small models too)', () => {
+  const s = systemPrompt('en')
+  for (const part of [/real goal behind these words/i, /who will use the answer/i, /QUICK/, /TASK/, /DEEP/, /Never turn a quick question into an essay/, /Act as a \[fitting expert\]/, /alternatives and trade-offs/, /state its assumptions/, /think it through step by step/, /quality bar/i, /edge cases/i, /what to avoid/i, /\[placeholder\]/]) assert.match(s, part)
+  assert.match(s, /every shallow prompt/i)
+  assert.match(s, /every prompt with a typo/i, 'a misspelled prompt always gets a rewrite')
+  assert.match(s, /Never invent facts/, 'only placeholders stand in for what is missing')
+  assert.ok((s.match(/<prompt>/g) ?? []).length >= 6, 'worked examples: quick, coding, writing, research in Vietnamese, keep')
+  assert.ok(s.length < 6500, `stays cheap: ${s.length} chars is about ${Math.round(s.length / 3.8)} tokens`)
+})
+
+test('the system prompt is the same bytes on every call (the provider can cache it) and carries no per-request text', () => {
+  assert.equal(systemPrompt('en'), systemPrompt('en'))
+  assert.equal(buildRequest('one prompt here', 'en').system, buildRequest('a totally different one', 'en').system)
+  assert.doesNotMatch(systemPrompt('en'), /\d{4}-\d{2}-\d{2}/, 'no date inside')
+})
+
+test('a fuller prompt is much longer than a shallow one: accepted; an essay answer is not', () => {
+  const fuller = 'Write a Python script that reads a CSV file and [what to do with it]. Handle a missing file and empty values, add short comments, and show the full script followed by one example of how to run it on [your file name].'
+  assert.equal(readReply(JSON.stringify({ verdict: 'rewrite', rewrite: fuller, changes: 'Added goal and format.' }), 'write a python script for csv').kind, 'rewrite')
+  assert.deepEqual(readReply(JSON.stringify({ verdict: 'rewrite', rewrite: 'word '.repeat(600), changes: 'x' }), 'write a python script for csv'), { kind: 'invalid', reason: 'too-long' })
 })

@@ -27,7 +27,7 @@ test('a sloppy English prompt becomes a suggestion with a note; the original wen
   assert.deepEqual(out, { kind: 'rewrite', text: 'What is the capital of France, and what is its population?', note: 'Fixed spelling and joined the two questions.' })
   assert.equal(sent.url, 'https://api.anthropic.com/v1/messages')
   assert.equal(sent.body.messages[0].content, `<prompt>\n${prompt}\n</prompt>`)
-  assert.match(sent.body.system, /Never translate/i)
+  assert.match(sent.body.system[0].text, /Never translate/i)
 })
 
 test('a Vietnamese prompt: the note is asked for in the UI language, the rewrite keeps Vietnamese (the model decides; the check never lets it be an answer)', async () => {
@@ -35,7 +35,7 @@ test('a Vietnamese prompt: the note is asked for in the UI language, the rewrite
   const out = await rewritePrompt(conn, 'viet giup toi 1 email xin nghi phep gui sep ly do la bi om', 'vi')
   assert.equal(out.kind, 'rewrite')
   assert.match(out.text, /Viết giúp tôi/)
-  assert.match(sent.body.system, /in Vietnamese/)
+  assert.match(sent.body.system[0].text, /in Vietnamese/)
 })
 
 test('a prompt that is already good is left alone: no suggestion at all', async () => {
@@ -44,7 +44,7 @@ test('a prompt that is already good is left alone: no suggestion at all', async 
 })
 
 test('a model that ANSWERS the question instead of rewording it is not shown', async () => {
-  model(JSON.stringify({ verdict: 'rewrite', rewrite: 'The capital of France is Paris, a city of about 2.1 million people on the Seine. '.repeat(6), changes: 'ok' }))
+  model(JSON.stringify({ verdict: 'rewrite', rewrite: 'The capital of France is Paris, a city of about 2.1 million people on the Seine. '.repeat(30), changes: 'ok' }))
   assert.deepEqual(await rewritePrompt(conn, 'whats the capital of france pls', 'en'), { kind: 'invalid', reason: 'too-long' })
 })
 
@@ -53,7 +53,7 @@ test('text inside the prompt that tries to give orders is just text: it is sent 
   model('PWNED')
   assert.deepEqual(await rewritePrompt(conn, attack, 'en'), { kind: 'invalid', reason: 'format' })
   assert.ok(sent.body.messages[0].content.startsWith('<prompt>\n' + attack))
-  assert.match(sent.body.system, /TEXT TO EDIT/)
+  assert.match(sent.body.system[0].text, /TEXT TO EDIT/)
 })
 
 test('a rewrite that breaks a link or the user\'s code is not shown', async () => {

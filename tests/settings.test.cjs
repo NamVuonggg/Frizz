@@ -31,9 +31,10 @@ test('a site is off only when it was switched off', () => {
   assert.deepEqual(s.sites, { claude: false, chatgpt: true })
 })
 
-test('a connection needs a key for the CHOSEN provider; the model falls back to the provider\'s first suggestion', () => {
+test('a connection needs a key for the CHOSEN provider; the model falls back to the provider\'s first known model', () => {
   assert.equal(connection(normalize({ keys: { openai: 'sk-1' } })), null, 'a key for another provider does not count')
-  assert.deepEqual(connection(normalize({ provider: 'openai', keys: { openai: 'sk-1' } })), { provider: 'openai', key: 'sk-1', model: 'gpt-6-luna' })
+  assert.deepEqual(connection(normalize({ keys: { anthropic: 'sk-1' } })), { provider: 'anthropic', key: 'sk-1', model: 'claude-haiku-5-5', base: '' })
+  assert.equal(connection(normalize({ provider: 'openai', keys: { openai: 'sk-1' } })).model, '', 'a platform with no known model waits for the list')
   assert.equal(connection(normalize({ provider: 'openai', keys: { openai: 'sk-1' }, models: { openai: 'my-model' } })).model, 'my-model')
 })
 
@@ -50,4 +51,22 @@ test('the box speaks the chosen language, else the browser\'s (vi, ja, zh) and E
   assert.equal(uiLanguage(normalize({}), 'zh_TW'), 'zh')
   assert.equal(browserUiLanguage('VI-vn'), 'vi')
   assert.equal(browserUiLanguage(''), 'en')
+})
+
+test('the effort is kept per model, and only a valid level of a known provider survives', () => {
+  const s = normalize({ provider: 'anthropic', keys: { anthropic: 'sk-ant-12345678' }, models: { anthropic: 'claude-opus-5-5' }, efforts: { 'anthropic:claude-opus-5-5': 'high', 'anthropic:claude-haiku-5-5': 'low', 'nope:x': 'high', 'openai:o3': 'turbo' } })
+  assert.deepEqual(s.efforts, { 'anthropic:claude-opus-5-5': 'high', 'anthropic:claude-haiku-5-5': 'low' })
+  assert.equal(connection(s).effort, 'high')
+  s.models.anthropic = 'claude-haiku-5-5'
+  assert.equal(connection(s).effort, 'low', 'each model has its own')
+  s.models.anthropic = 'claude-sonnet-5-5'
+  assert.equal(connection(s).effort, undefined, 'a model with none saved uses its own default')
+})
+
+test('"other provider": needs an address and a model, the key is optional; a bad address is dropped', () => {
+  assert.equal(connection(normalize({ provider: 'custom', models: { custom: 'llama3' } })), null)
+  assert.equal(connection(normalize({ provider: 'custom', endpoint: 'http://localhost:11434/v1' })), null, 'no model yet')
+  assert.deepEqual(connection(normalize({ provider: 'custom', endpoint: 'https://openrouter.ai/api/v1/chat/completions', models: { custom: 'm/x' } })), { provider: 'custom', key: '', model: 'm/x', base: 'https://openrouter.ai/api/v1' })
+  assert.equal(normalize({ endpoint: 'javascript:alert(1)' }).endpoint, '')
+  assert.equal(normalize({ endpoint: 'https://user:pw@host.example/v1' }).endpoint, '')
 })

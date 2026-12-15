@@ -1,20 +1,50 @@
 import { resetLimits } from './lib/ai'
 import { rewritePrompt } from './lib/engine'
-import { handle, type Deps } from './lib/messages'
+import { DIAG_KEY, append, type DiagEvent } from './lib/diag'
+import { SAMPLE_PROMPT } from './lib/engine'
+import { handle, handleTest, type Deps } from './lib/messages'
 import { loadSettings } from './lib/settings'
-import { siteForUrl } from './lib/sites'
+import { matchPatterns, siteForUrl } from './lib/sites'
 
 /**
  * The service worker: the only place that holds the API key and talks to a provider. Content scripts on the AI sites ask
- * it (`lib/messages.ts` answers, after checking who asks). It also opens the settings page: from the toolbar button, on
- * install, and when the box's "Open settings" is pressed.
+ * it (`lib/messages.ts` answers, after checking who asks). Settings live in Chrome's side panel (as Clank's and Bluey's do):
+ * the toolbar button opens it, and so does the box's "Open settings".
  */
+
+// The toolbar button opens the side panel (Chrome remembers the choice; set again on every start in case it was not kept)
+void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {})
+
+/** Tabs of the AI sites that were open before Frizz was installed or updated have no content script (Chrome only injects it into pages opened later): put it there, so nobody has to reload them */
+async function injectIntoOpenTabs(): Promise<void> {
+  const tabs = await chrome.tabs.query({ url: matchPatterns() })
+  for (const tab of tabs) {
+    if (tab.id !== undefined && !tab.discarded) chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] }).catch(() => {})
+  }
+}
 
 // Storage is for the extension's own pages and this worker; a content script (a page's world) cannot read the keys
 void chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {})
 
+/** The activity log lives in session storage (gone when the browser closes); writes are queued so two steps never overwrite each other */
+let logging: Promise<unknown> = Promise.resolve()
+function log(event: DiagEvent): void {
+  logging = logging.then(async () => {
+    const stored = await chrome.storage.session.get(DIAG_KEY)
+    await chrome.storage.session.set({ [DIAG_KEY]: append(stored[DIAG_KEY], event) })
+  }).catch(() => {})
+}
+
+/** The box's "Open settings": the side panel of that tab; if Chrome refuses (no click behind it), the same page in a tab */
+function openSettings(tabId: number | undefined): void {
+  const fallback = () => void chrome.tabs.create({ url: chrome.runtime.getURL('sidepanel.html') })
+  if (tabId === undefined) return fallback()
+  chrome.sidePanel.open({ tabId }).catch(fallback)
+}
+
 const deps: Deps = {
   load: loadSettings,
+  log,
   rewrite: rewritePrompt,
   browserLanguage: chrome.i18n.getUILanguage(),
 }
@@ -23,9 +53,17 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
   if (sender.id !== chrome.runtime.id) return false
   const from = { tabId: sender.tab?.id, frameId: sender.frameId, url: sender.url }
   if ((message as { type?: unknown } | null)?.type === 'frizz:options') {
-    if (siteForUrl(from.url)) void chrome.runtime.openOptionsPage()
+    if (siteForUrl(from.url)) openSettings(sender.tab?.id) // called straight away: the side panel only opens inside the click that asked
     sendResponse(null)
     return false
+  }
+  if ((message as { type?: unknown } | null)?.type === 'frizz:test') { // the settings page's Test: only the extension's own pages
+    if (!sender.url?.startsWith(chrome.runtime.getURL(''))) {
+      sendResponse(null)
+      return false
+    }
+    handleTest(SAMPLE_PROMPT, deps).then(sendResponse, () => sendResponse(null))
+    return true
   }
   handle(message, from, deps).then(sendResponse, () => sendResponse(null))
   return true // the answer comes later
@@ -34,8 +72,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
 /** For the browser tests only: they make more calls in a minute than the cap allows a person */
 ;(globalThis as { frizzResetLimits?: () => void }).frizzResetLimits = resetLimits
 
-chrome.action.onClicked.addListener(() => void chrome.runtime.openOptionsPage())
-
-chrome.runtime.onInstalled.addListener(({ reason }) => {
-  if (reason === 'install') void chrome.runtime.openOptionsPage() // nothing works until a key is set
+chrome.runtime.onInstalled.addListener(() => {
+  void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {})
+  void injectIntoOpenTabs()
 })
