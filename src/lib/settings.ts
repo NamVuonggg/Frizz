@@ -1,4 +1,4 @@
-import { PROVIDERS, defaultModel, isEffort, isProviderId, normalizeBaseUrl, provider, type Effort, type ProviderId } from './providers'
+import { PROVIDERS, defaultModel, isEffort, isProviderId, normalizeBaseUrl, type Effort, type ProviderId } from './providers'
 import { SITES, type Site, type SiteId } from './sites'
 
 /**
@@ -95,8 +95,6 @@ export function browserUiLanguage(browserLanguage: string): UiLanguage {
 export function uiLanguage(settings: Settings, browserLanguage: string): UiLanguage {
   return settings.language !== 'auto' ? settings.language : browserUiLanguage(browserLanguage)
 }
-
-export const providerName = (id: ProviderId): string => provider(id).name
 
 export async function loadSettings(): Promise<Settings> {
   const stored = await chrome.storage.local.get(STORAGE_KEY)
