@@ -2,8 +2,9 @@ import { resetLimits } from './lib/ai'
 import { rewritePrompt } from './lib/engine'
 import { DIAG_KEY, append, type DiagEvent } from './lib/diag'
 import { SAMPLE_PROMPT } from './lib/engine'
+import { renderIcon, setToolbarIcon } from './lib/icon'
 import { handle, handleTest, type Deps } from './lib/messages'
-import { loadSettings } from './lib/settings'
+import { STORAGE_KEY, loadSettings, watchStatus } from './lib/settings'
 import { matchPatterns, siteForUrl } from './lib/sites'
 
 /**
@@ -69,8 +70,30 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
   return true // the answer comes later
 })
 
+/** The toolbar icon shows a green dot while Frizz is watching. Redrawn at every start and whenever the settings change (the side
+ *  panel saves them straight to storage, so this worker is woken by the change); the last state is kept so a no-op change draws nothing. */
+let iconDot: boolean | undefined
+let drawing: Promise<unknown> = Promise.resolve()
+function syncIcon(): void {
+  drawing = drawing.then(async () => { // one at a time, so an older draw never lands after a newer one
+    const dot = watchStatus(await loadSettings()) === 'watching'
+    if (dot === iconDot) return
+    await setToolbarIcon(dot)
+    iconDot = dot
+  }).catch(() => {})
+}
+syncIcon()
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes[STORAGE_KEY]) syncIcon()
+})
+
 /** For the browser tests only: they make more calls in a minute than the cap allows a person */
 ;(globalThis as { frizzResetLimits?: () => void }).frizzResetLimits = resetLimits
+/** For the browser tests only: what the toolbar icon shows now, and the pixels of the icon with / without the dot (the toolbar itself is not reachable from a page) */
+;(globalThis as { frizzIcon?: unknown }).frizzIcon = {
+  dot: () => iconDot,
+  pixels: async (size: number, dot: boolean) => Array.from((await renderIcon(size, dot)).data),
+}
 
 chrome.runtime.onInstalled.addListener(() => {
   void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {})

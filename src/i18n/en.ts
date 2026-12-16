@@ -28,6 +28,14 @@ export default {
   settings: {
     title: 'Settings',
     intro: 'Frizz watches the prompt you type on AI sites and, when it can be clearer, suggests a rewrite right next to the box. It never changes your text by itself: it is replaced only when you accept.',
+    status: {
+      watching: 'Watching',
+      watchingHint: 'Frizz is looking at what you type on the AI sites below and will suggest a rewrite when you pause.',
+      setup: 'Not watching yet',
+      setupHint: 'Finish the AI provider below (an API key, or an endpoint and model) and Frizz starts watching.',
+      off: 'Off',
+      offHint: 'Every AI site is switched off. Turn on at least one below and Frizz starts watching.',
+    },
     display: 'Display',
     displayHint: 'The language of this page, of the suggestion box and of the note on what changed (the rewrite always keeps the language of your prompt), and light / dark.',
     uiLanguage: 'Language',

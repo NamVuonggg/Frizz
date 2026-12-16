@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict')
 const { test } = require('node:test')
 const { load } = require('./load.cjs')
-const { normalize, connection, isSiteOn, uiLanguage, browserUiLanguage, DEFAULT_SETTINGS } = load('src/lib/settings.ts')
+const { normalize, connection, isSiteOn, watchStatus, uiLanguage, browserUiLanguage, DEFAULT_SETTINGS } = load('src/lib/settings.ts')
 const { siteForHost } = load('src/lib/sites.ts')
 
 test('nothing, or garbage, is the defaults: Claude, no keys, every site on', () => {
@@ -69,4 +69,16 @@ test('"other provider": needs an address and a model, the key is optional; a bad
   assert.deepEqual(connection(normalize({ provider: 'custom', endpoint: 'https://openrouter.ai/api/v1/chat/completions', models: { custom: 'm/x' } })), { provider: 'custom', key: '', model: 'm/x', base: 'https://openrouter.ai/api/v1' })
   assert.equal(normalize({ endpoint: 'javascript:alert(1)' }).endpoint, '')
   assert.equal(normalize({ endpoint: 'https://user:pw@host.example/v1' }).endpoint, '')
+})
+
+test('Frizz is watching only with a usable provider and at least one site on: otherwise it says which of the two is missing', () => {
+  assert.equal(watchStatus(normalize(undefined)), 'setup', 'no key yet')
+  assert.equal(watchStatus(normalize({ keys: { openai: 'sk-1' } })), 'setup', 'a key for another provider does not count')
+  assert.equal(watchStatus(normalize({ keys: { anthropic: 'sk-1' } })), 'watching')
+  assert.equal(watchStatus(normalize({ provider: 'custom', models: { custom: 'qwen2.5:14b' } })), 'setup', 'an endpoint without an address is not set up')
+  assert.equal(watchStatus(normalize({ provider: 'custom', endpoint: 'http://localhost:11434/v1', models: { custom: 'qwen2.5:14b' } })), 'watching', 'a local server needs no key')
+  const all = Object.fromEntries(['chatgpt', 'claude', 'gemini', 'perplexity', 'copilot', 'grok', 'deepseek', 'mistral', 'poe', 'meta', 'qwen', 'kimi'].map((id) => [id, false]))
+  assert.equal(watchStatus(normalize({ keys: { anthropic: 'sk-1' }, sites: all })), 'off')
+  assert.equal(watchStatus(normalize({ keys: { anthropic: 'sk-1' }, sites: { ...all, poe: true } })), 'watching', 'one site on is enough')
+  assert.equal(watchStatus(normalize({ sites: all })), 'setup', 'with no provider the missing setup is what is said')
 })

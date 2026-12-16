@@ -272,6 +272,48 @@ test('the settings page: provider dropdown, key, model, effort, test, activity, 
     assert.equal((await until((s) => s.sites.claude === true)).sites.claude, true)
   })
 
+  await t.test('the status says "Watching" (and the toolbar icon wears a green dot) only while Frizz is set up and has a site on', async () => {
+    const status = () => page.locator('[data-watch]').getAttribute('data-watch')
+    const dot = async (want) => {
+      for (let i = 0; i < 60; i++) { if ((await worker.evaluate(() => globalThis.frizzIcon.dot())) === want) return; await new Promise((r) => setTimeout(r, 100)) }
+      assert.fail(`the toolbar icon never became dot=${want}`)
+    }
+    // no key yet (the one before was removed): not watching, no dot
+    assert.equal(await status(), 'setup')
+    assert.match(await page.locator('[data-watch]').innerText(), /Not watching yet/)
+    await dot(false)
+    // a key is saved: watching, the dot appears
+    await saveKey('sk-ant-good-key-123456')
+    await page.locator('[data-watch="watching"]').waitFor()
+    assert.match(await page.locator('[data-watch]').innerText(), /Watching/)
+    await dot(true)
+    await page.locator('[data-scroll]').evaluate((e) => { e.scrollTop = 0 }) // as the panel opens: the status first
+    await photo('options-watching')
+    // the dot is really in the picture: green in the lower right of the 32 px icon, and not there without it
+    const green = await worker.evaluate(async () => {
+      const at = (px) => px.slice((24 * 32 + 24) * 4, (24 * 32 + 24) * 4 + 4)
+      return { on: at(await globalThis.frizzIcon.pixels(32, true)), off: at(await globalThis.frizzIcon.pixels(32, false)) }
+    })
+    assert.deepEqual(green.on, [34, 197, 94, 255])
+    assert.notDeepEqual(green.off, [34, 197, 94, 255])
+    // every site switched off: not watching again, the dot goes
+    for (const s of ['chatgpt', 'claude', 'gemini', 'perplexity', 'copilot', 'grok', 'deepseek', 'mistral', 'poe', 'meta', 'qwen', 'kimi']) {
+      await page.locator(`[data-site="${s}"] [role="switch"]`).click()
+    }
+    await page.locator('[data-watch="off"]').waitFor()
+    await dot(false)
+    await page.locator('[data-scroll]').evaluate((e) => { e.scrollTop = 0 })
+    await photo('options-off')
+    // one site back on: watching again
+    await page.locator('[data-site="claude"] [role="switch"]').click()
+    await page.locator('[data-watch="watching"]').waitFor()
+    await dot(true)
+    for (const s of ['chatgpt', 'gemini', 'perplexity', 'copilot', 'grok', 'deepseek', 'mistral', 'poe', 'meta', 'qwen', 'kimi']) {
+      await page.locator(`[data-site="${s}"] [role="switch"]`).click()
+    }
+    await until((x) => Object.values(x.sites).every((on) => on))
+  })
+
   await t.test('the language switches the page and is saved: vi, ja, zh, back to en', async () => {
     const pick = async (name) => { await page.locator('[data-ui-language]').click(); await page.getByRole('option', { name }).click() }
     await pick('Tiếng Việt')

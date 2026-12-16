@@ -30,6 +30,14 @@ export default {
   settings: {
     title: 'Cài đặt',
     intro: 'Frizz theo dõi prompt bạn đang gõ trên các trang AI và, khi có thể rõ ràng hơn, gợi ý một bản viết lại ngay cạnh ô nhập. Frizz không bao giờ tự đổi nội dung của bạn: bạn bấm dùng thì mới thay.',
+    status: {
+      watching: 'Đang theo dõi',
+      watchingHint: 'Frizz đang xem prompt bạn gõ trên các trang AI bên dưới và sẽ gợi ý khi bạn ngừng gõ.',
+      setup: 'Chưa theo dõi',
+      setupHint: 'Hoàn tất nhà cung cấp AI bên dưới (API key, hoặc endpoint và model) để Frizz bắt đầu theo dõi.',
+      off: 'Đang tắt',
+      offHint: 'Mọi trang AI đều đang tắt. Bật ít nhất một trang bên dưới để Frizz theo dõi.',
+    },
     display: 'Hiển thị',
     displayHint: 'Ngôn ngữ của trang này, của hộp gợi ý và của dòng ghi chú đã chỉnh gì (bản viết lại luôn giữ đúng ngôn ngữ prompt của bạn), và giao diện sáng / tối.',
     uiLanguage: 'Ngôn ngữ',

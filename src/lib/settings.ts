@@ -69,6 +69,14 @@ export function normalize(raw: unknown): Settings {
 
 export const isSiteOn = (settings: Settings, site: Site): boolean => settings.sites[site.id] !== false
 
+/** Whether Frizz is looking at prompts right now: 'watching', or why not: 'setup' (the chosen provider has no key / endpoint yet)
+ *  or 'off' (every site is switched off). The side panel's status and the toolbar icon's green dot both follow it. */
+export type WatchStatus = 'watching' | 'setup' | 'off'
+export function watchStatus(settings: Settings): WatchStatus {
+  if (!connection(settings)) return 'setup'
+  return SITES.some((s) => isSiteOn(settings, s)) ? 'watching' : 'off'
+}
+
 /** The provider + key + model (+ effort) a rewrite goes with, or null while the chosen provider is not set up: a key (a typed
  *  endpoint may need none, but needs its address and a model id). `base` is the typed endpoint ('' for the platforms with their own). */
 export interface Connection { provider: ProviderId; key: string; model: string; base: string; effort?: Effort }

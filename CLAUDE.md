@@ -39,7 +39,8 @@ Node tests (so `src/lib` imports are relative, no `@/`).
   storage, no prompt text or key) and **Test** runs a real call through the worker. Add a `DIAG_STEPS` entry (+ 4 locales) for a new outcome.
 - `tests/manifest.test.cjs` keeps the manifest's content-script matches equal to `SITES`, and the optional host permissions equal to `PROVIDERS`: change them together.
 - `tests/editors.browser.test.cjs` / `options.browser.test.cjs` need `PLAYWRIGHT_MODULE` + a full Chromium; look at `FRIZZ_SCREENSHOTS` pictures after any UI change.
-- `globalThis.frizzResetLimits` (background) exists only for the browser tests.
+- `globalThis.frizzResetLimits` and `globalThis.frizzIcon` (background) exist only for the browser tests.
+- Status: `watchStatus(settings)` (`settings.ts`: `watching` / `setup` / `off`) drives both the side panel's status row (`WatchStatus.vue`) and the toolbar icon's green dot (`lib/icon.ts`, drawn by the worker on start and on every settings change). A new way for Frizz to be inactive goes into `watchStatus` (+ a `settings.status.*` string in 4 locales).
 - Tests never use a real key or a real provider (mocks only).
 
 ## Skills (`.claude/skills/`)

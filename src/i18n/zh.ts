@@ -28,6 +28,14 @@ export default {
   settings: {
     title: '设置',
     intro: 'Frizz 会查看你在 AI 网站上正在输入的提示词,在可以更清晰时,于输入框旁给出改写建议。它不会自行改动你的文字,只有你接受时才会替换。',
+    status: {
+      watching: '监视中',
+      watchingHint: 'Frizz 正在查看你在下方 AI 网站上输入的提示词,你停下输入后会建议改写。',
+      setup: '尚未监视',
+      setupHint: '完成下方的 AI 服务商设置(API 密钥,或端点和模型)后,Frizz 就会开始监视。',
+      off: '已关闭',
+      offHint: '所有 AI 网站都已关闭。在下方至少打开一个,Frizz 就会开始监视。',
+    },
     display: '显示',
     displayHint: '本页、建议框以及改动说明所用的语言(改写始终保持你提示词的语言),以及浅色 / 深色外观。',
     uiLanguage: '语言',

@@ -5,11 +5,12 @@ import BIcon from '@/components/BIcon.vue'
 import ActivityLog from '@/components/ActivityLog.vue'
 import AiSettings from '@/components/AiSettings.vue'
 import SettingsGroup from '@/components/SettingsGroup.vue'
+import WatchStatus from '@/components/WatchStatus.vue'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { THEMES, display, setDisplay, type Theme } from '@/lib/display'
-import { DEFAULT_SETTINGS, LANGUAGES, STORAGE_KEY, isSiteOn, loadSettings, normalize, saveSettings, uiLanguage, type Language, type Settings } from '@/lib/settings'
+import { DEFAULT_SETTINGS, LANGUAGES, STORAGE_KEY, isSiteOn, loadSettings, normalize, saveSettings, uiLanguage, watchStatus, type Language, type Settings } from '@/lib/settings'
 import { SITES, type Site } from '@/lib/sites'
 
 /** Frizz's one settings page: display (language, theme: applied at once), the AI provider with its key and model, the sites
@@ -57,6 +58,7 @@ function setLanguage(value: unknown) {
 
 <template>
   <div v-if="loaded" class="grid gap-5" data-settings>
+    <WatchStatus :status="watchStatus(settings)" />
     <p class="text-sm text-muted-foreground">{{ t('settings.intro') }}</p>
 
     <div class="divide-y">
