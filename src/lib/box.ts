@@ -27,8 +27,8 @@ const CSS = `
   font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; animation: in .12s ease-out; }
 @keyframes in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .box { animation: none; } }
-.light { --bg: #fff; --fg: #1c1d21; --muted: #62666d; --border: #dcdde2; --soft: #f3f4f7; --accent: #16833f; --on: #fff; }
-.dark { --bg: #1d1e22; --fg: #f1f2f4; --muted: #a3a8b1; --border: #3a3c43; --soft: #2a2b31; --accent: #4ade80; --on: #052e16; }
+.light { --bg: #fff; --fg: #191b26; --muted: #60667a; --border: #dde0ea; --soft: #eceef4; --accent: #16833f; --on: #fff; }
+.dark { --bg: #20222b; --fg: #f2f3fa; --muted: #acb1c3; --border: #323540; --soft: #282b36; --accent: #4ade80; --on: #052e16; }
 .head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .mark { width: 18px; height: 18px; flex: none; object-fit: contain; }
 /* a narrow box gives its room to the text and the buttons: the mascot goes first */

@@ -32,6 +32,8 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  /* Pomorio's solid fill for white labels, the same in both themes */
+  --color-destructive-solid: #c33445;
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-accent-foreground: var(--accent-foreground);
@@ -65,27 +67,28 @@
 }
 
 :root {
-  /* Tokens from DESIGN.md (Linear), as in Pomorio: hairline borders, flat surfaces */
+  /* Pomorio's Flat workspace style (its main.css `[data-ui-style="flat"]`, the default): cool neutral surfaces, white
+     panels on a grey page, no panel edges (the utilities below) */
   color-scheme: light;
-  --radius: 0.5rem;
-  --background: #fbfbfc;
-  --foreground: #0f1011;
+  --radius: 0.625rem;
+  --background: #f3f4f8;
+  --foreground: #191b26;
   --card: #ffffff;
-  --card-foreground: #0f1011;
+  --card-foreground: #191b26;
   --popover: #ffffff;
-  --popover-foreground: #0f1011;
+  --popover-foreground: #191b26;
   --primary-foreground: #ffffff;
-  --secondary: #f1f2f5;
-  --secondary-foreground: #1b1c1f;
-  --muted: #f1f2f5;
-  --muted-foreground: #62666d;
-  --accent: #eceef4;
-  --accent-foreground: #1b1c1f;
-  --destructive: #d93f3f;
-  --border: #e4e5e9;
-  --input: #dcdde2;
-  --success: #1f8f3a;
-  --warning: #b86e00;
+  --secondary: #eceef4;
+  --secondary-foreground: #191b26;
+  --muted: #eceef4;
+  --muted-foreground: #60667a;
+  --accent: #e5e8f2;
+  --accent-foreground: #191b26;
+  --destructive: #c33445;
+  --border: #dde0ea;
+  --input: #d2d6e3;
+  --success: #197342;
+  --warning: #9a5900;
   /* Pomorio's `data-accent="green"` (white text on it >= 4.5:1); dark mode lightens only the focus ring, as there */
   --primary: #16833f;
   --ring: #16833f;
@@ -93,24 +96,35 @@
 
 .dark {
   color-scheme: dark;
-  --background: #08090a;
-  --foreground: #f7f8f8;
-  --card: #0f1011;
-  --card-foreground: #f7f8f8;
-  --popover: #141516;
-  --popover-foreground: #f7f8f8;
-  --secondary: #18191a;
-  --secondary-foreground: #f7f8f8;
-  --muted: #18191a;
-  --muted-foreground: #8a8f98;
-  --accent: #1c1d20;
-  --accent-foreground: #f7f8f8;
+  --background: #101116;
+  --foreground: #f2f3fa;
+  --card: #1b1d25;
+  --card-foreground: #f2f3fa;
+  --popover: #20222b;
+  --popover-foreground: #f2f3fa;
+  --secondary: #282b36;
+  --secondary-foreground: #f2f3fa;
+  --muted: #282b36;
+  --muted-foreground: #acb1c3;
+  --accent: #323648;
+  --accent-foreground: #f2f3fa;
   --destructive: #eb5757;
-  --border: #23252a;
-  --input: #34343a;
+  --border: #323540;
+  --input: #434756;
   --success: #3fbf5f;
   --warning: #e2a03f;
   --ring: #4ade80;
+}
+
+/* Pomorio's Flat: a panel (`border bg-card`) has no edge or shadow and the rows right inside it no divider — the grey page,
+   spacing and hover fills separate them. Controls (shadcn `data-slot`) and dashed drop zones keep their edges. */
+@layer utilities {
+  .bg-card.border:not([data-slot], .border-dashed) {
+    @apply border-0 shadow-none;
+  }
+  .bg-card.divide-y {
+    @apply divide-y-0;
+  }
 }
 
 @layer base {
